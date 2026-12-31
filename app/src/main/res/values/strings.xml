@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">NetPulse</string>
+    <string name="vpn_notification_channel_name">Packet Capture Service</string>
+    <string name="vpn_notification_channel_desc">Ongoing notification while NetPulse local VPN capture is active</string>
+</resources>
