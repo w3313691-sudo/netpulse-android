@@ -8,6 +8,7 @@ import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -16,11 +17,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cable
+import androidx.compose.material.icons.filled.DeleteSweep
+import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.NetworkCheck
 import androidx.compose.material.icons.filled.Radar
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -37,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.netpulse.debug.ui.MainViewModel
 import com.netpulse.debug.ui.screens.CaptureScreen
 import com.netpulse.debug.ui.screens.DiagnosticsScreen
@@ -75,7 +80,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
+        )
         setContent {
             NetPulseTheme {
                 NetPulseRoot(
@@ -139,6 +147,7 @@ private fun NetPulseRoot(
     onExportPcap: () -> Unit
 ) {
     var activeTab by rememberSaveable { mutableStateOf(AppTab.CAPTURE) }
+    val stats by viewModel.stats.collectAsStateWithLifecycle()
 
     Scaffold(
         containerColor = NetPulseColors.Background,
@@ -150,6 +159,30 @@ private fun NetPulseRoot(
                         fontWeight = FontWeight.Bold,
                         color = NetPulseColors.TextPrimary
                     )
+                },
+                actions = {
+                    if (activeTab == AppTab.CAPTURE) {
+                        IconButton(
+                            onClick = onExportPcap,
+                            enabled = stats.totalPackets > 0
+                        ) {
+                            Icon(
+                                Icons.Default.FileDownload,
+                                contentDescription = "Export PCAP",
+                                tint = if (stats.totalPackets > 0) NetPulseColors.Cyan else NetPulseColors.TextMuted
+                            )
+                        }
+                        IconButton(
+                            onClick = { viewModel.clearCapture() },
+                            enabled = stats.totalPackets > 0
+                        ) {
+                            Icon(
+                                Icons.Default.DeleteSweep,
+                                contentDescription = "Clear Capture",
+                                tint = if (stats.totalPackets > 0) NetPulseColors.TextSecondary else NetPulseColors.TextMuted
+                            )
+                        }
+                    }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = NetPulseColors.Surface
@@ -180,8 +213,7 @@ private fun NetPulseRoot(
             when (activeTab) {
                 AppTab.CAPTURE -> CaptureScreen(
                     viewModel = viewModel,
-                    onToggleVpn = onToggleVpn,
-                    onExportPcap = onExportPcap
+                    onToggleVpn = onToggleVpn
                 )
                 AppTab.DIAGNOSTICS -> DiagnosticsScreen(viewModel = viewModel)
                 AppTab.WEBSOCKET -> WebSocketScreen(viewModel = viewModel)

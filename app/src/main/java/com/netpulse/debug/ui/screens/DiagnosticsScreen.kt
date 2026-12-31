@@ -155,22 +155,24 @@ private fun DnsLookupTool(viewModel: MainViewModel) {
             }
         }
 
-        Row(
+        OutlinedTextField(
+            value = resolver,
+            onValueChange = { resolver = it },
+            label = { Text("Resolver IP") },
+            singleLine = true,
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            OutlinedTextField(
-                value = resolver,
-                onValueChange = { resolver = it },
-                label = { Text("Resolver IP") },
-                singleLine = true,
-                modifier = Modifier.weight(1f),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = NetPulseColors.Cyan,
-                    unfocusedBorderColor = NetPulseColors.Border
-                )
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedBorderColor = NetPulseColors.Cyan,
+                unfocusedBorderColor = NetPulseColors.Border
             )
+        )
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             presetResolvers.forEach { preset ->
                 FilterChip(
                     selected = resolver == preset,

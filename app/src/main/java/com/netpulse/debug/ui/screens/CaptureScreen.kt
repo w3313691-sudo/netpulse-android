@@ -25,8 +25,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
-import androidx.compose.material.icons.filled.DeleteSweep
-import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Stop
@@ -36,7 +34,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -82,8 +79,7 @@ import com.netpulse.debug.ui.theme.NetPulseColors
 @Composable
 fun CaptureScreen(
     viewModel: MainViewModel,
-    onToggleVpn: (Boolean) -> Unit,
-    onExportPcap: () -> Unit
+    onToggleVpn: (Boolean) -> Unit
 ) {
     val stats by viewModel.stats.collectAsStateWithLifecycle()
     val connections by viewModel.filteredConnections.collectAsStateWithLifecycle()
@@ -105,9 +101,7 @@ fun CaptureScreen(
     ) {
         CaptureControlBanner(
             stats = stats,
-            onToggleVpn = onToggleVpn,
-            onExportPcap = onExportPcap,
-            onClear = { viewModel.clearCapture() }
+            onToggleVpn = onToggleVpn
         )
 
         if (serviceError != null) {
@@ -212,10 +206,16 @@ fun CaptureScreen(
         when (viewMode) {
             CaptureViewMode.CONNECTIONS -> {
                 if (connections.isEmpty()) {
-                    EmptyCaptureCard(
-                        isCapturing = stats.isCapturing,
-                        onLoadSample = { viewModel.injectSampleSession() }
-                    )
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .verticalScroll(rememberScrollState())
+                    ) {
+                        EmptyCaptureCard(
+                            isCapturing = stats.isCapturing,
+                            onLoadSample = { viewModel.injectSampleSession() }
+                        )
+                    }
                 } else {
                     LazyColumn(
                         modifier = Modifier.weight(1f),
@@ -234,10 +234,16 @@ fun CaptureScreen(
 
             CaptureViewMode.PACKETS -> {
                 if (packets.isEmpty()) {
-                    EmptyCaptureCard(
-                        isCapturing = stats.isCapturing,
-                        onLoadSample = { viewModel.injectSampleSession() }
-                    )
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .verticalScroll(rememberScrollState())
+                    ) {
+                        EmptyCaptureCard(
+                            isCapturing = stats.isCapturing,
+                            onLoadSample = { viewModel.injectSampleSession() }
+                        )
+                    }
                 } else {
                     LazyColumn(
                         modifier = Modifier.weight(1f),
@@ -292,17 +298,16 @@ fun CaptureScreen(
 @Composable
 private fun CaptureControlBanner(
     stats: CaptureStats,
-    onToggleVpn: (Boolean) -> Unit,
-    onExportPcap: () -> Unit,
-    onClear: () -> Unit
+    onToggleVpn: (Boolean) -> Unit
 ) {
     SectionCard {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(
+                modifier = Modifier.weight(1f),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
@@ -312,12 +317,14 @@ private fun CaptureControlBanner(
                         .clip(CircleShape)
                         .background(if (stats.isCapturing) NetPulseColors.Emerald else NetPulseColors.TextMuted)
                 )
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = if (stats.isCapturing) "Local VPN Capture Active" else "VPN Capture Idle",
                         color = NetPulseColors.TextPrimary,
                         fontWeight = FontWeight.SemiBold,
-                        fontSize = 15.sp
+                        fontSize = 15.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = if (stats.isCapturing) {
@@ -326,47 +333,33 @@ private fun CaptureControlBanner(
                             "Captures TCP, UDP, DNS without root"
                         },
                         color = NetPulseColors.TextSecondary,
-                        fontSize = 12.sp
+                        fontSize = 12.sp,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onExportPcap, enabled = stats.totalPackets > 0) {
-                    Icon(
-                        Icons.Default.FileDownload,
-                        contentDescription = "Export PCAP",
-                        tint = if (stats.totalPackets > 0) NetPulseColors.Cyan else NetPulseColors.TextMuted
-                    )
-                }
-                IconButton(onClick = onClear, enabled = stats.totalPackets > 0) {
-                    Icon(
-                        Icons.Default.DeleteSweep,
-                        contentDescription = "Clear Capture",
-                        tint = if (stats.totalPackets > 0) NetPulseColors.TextSecondary else NetPulseColors.TextMuted
-                    )
-                }
-                Button(
-                    onClick = { onToggleVpn(!stats.isCapturing) },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (stats.isCapturing) NetPulseColors.Rose else NetPulseColors.Cyan,
-                        contentColor = if (stats.isCapturing) Color.White else Color(0xFF04131A)
-                    ),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                    shape = RoundedCornerShape(8.dp)
-                ) {
-                    Icon(
-                        imageVector = if (stats.isCapturing) Icons.Default.Stop else Icons.Default.PlayArrow,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(Modifier.width(4.dp))
-                    Text(
-                        text = if (stats.isCapturing) "Stop" else "Start",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 13.sp
-                    )
-                }
+            Button(
+                onClick = { onToggleVpn(!stats.isCapturing) },
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = if (stats.isCapturing) NetPulseColors.Rose else NetPulseColors.Cyan,
+                    contentColor = if (stats.isCapturing) Color.White else Color(0xFF04131A)
+                ),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                shape = RoundedCornerShape(8.dp)
+            ) {
+                Icon(
+                    imageVector = if (stats.isCapturing) Icons.Default.Stop else Icons.Default.PlayArrow,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(Modifier.width(4.dp))
+                Text(
+                    text = if (stats.isCapturing) "Stop" else "Start",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp
+                )
             }
         }
 
